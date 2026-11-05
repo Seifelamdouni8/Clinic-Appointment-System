@@ -1,0 +1,112 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: clinic-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${DB_NAME:-clinic_db}
+      POSTGRES_USER: ${DB_USER:-clinic_app}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-clinic_secret_password_change_in_prod}
+    ports:
+      - "${DB_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./postgres/init-extensions.sql:/docker-entrypoint-initdb.d/01-init-extensions.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-clinic_app} -d ${DB_NAME:-clinic_db}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - clinic-network
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:24.0.5
+    container_name: clinic-keycloak
+    restart: unless-stopped
+    command: ["start-dev", "--import-realm"]
+    environment:
+      KEYCLOAK_ADMIN: ${KEYCLOAK_ADMIN:-admin}
+      KEYCLOAK_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-admin_secret_change_in_prod}
+      KC_HEALTH_ENABLED: "true"
+      KC_METRICS_ENABLED: "true"
+    ports:
+      - "${KEYCLOAK_PORT:-8080}:8080"
+    volumes:
+      - ./keycloak/realm-export.json:/opt/keycloak/data/import/realm-export.json:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/8080; echo -e 'GET /health/ready HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3; grep 'HTTP/1.1 200 OK' <&3"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 25s
+    networks:
+      - clinic-network
+
+  mailpit:
+    image: axllent/mailpit:v1.18
+    container_name: clinic-mailpit
+    restart: unless-stopped
+    ports:
+      - "${MAILPIT_WEB_PORT:-8025}:8025" # Web UI
+      - "${MAIL_PORT:-1025}:1025"         # SMTP server
+    networks:
+      - clinic-network
+
+  backend:
+    build:
+      context: ../backend
+      dockerfile: ../infra/backend/Dockerfile
+    container_name: clinic-backend
+    restart: unless-stopped
+    environment:
+      SPRING_PROFILES_ACTIVE: ${SPRING_PROFILES_ACTIVE:-dev}
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${DB_NAME:-clinic_db}
+      SPRING_DATASOURCE_USERNAME: ${DB_USER:-clinic_app}
+      SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD:-clinic_secret_password_change_in_prod}
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: http://keycloak:8080/realms/${KEYCLOAK_REALM:-clinic-realm}
+      SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_JWK_SET_URI: http://keycloak:8080/realms/${KEYCLOAK_REALM:-clinic-realm}/protocol/openid-connect/certs
+      SPRING_MAIL_HOST: mailpit
+      SPRING_MAIL_PORT: 1025
+      CLINIC_TIMEZONE: ${CLINIC_TIMEZONE:-Europe/Berlin}
+    ports:
+      - "8081:8080" # Host port 8081 mapped to container 8080 to avoid keycloak conflict on 8080
+    depends_on:
+      postgres:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://localhost:8080/actuator/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    networks:
+      - clinic-network
+
+  frontend:
+    build:
+      context: ../frontend
+      dockerfile: ../infra/frontend/Dockerfile
+    container_name: clinic-frontend
+    restart: unless-stopped
+    ports:
+      - "${FRONTEND_PORT:-4200}:80"
+    depends_on:
+      - backend
+    networks:
+      - clinic-network
+
+volumes:
+  postgres_data:
+    driver: local
+
+networks:
+  clinic-network:
+    driver: bridge

@@ -1,0 +1,166 @@
+{
+  "id": "clinic-realm",
+  "realm": "clinic-realm",
+  "displayName": "Clinic Appointment Management System",
+  "enabled": true,
+  "sslRequired": "external",
+  "registrationAllowed": true,
+  "registrationEmailAsUsername": true,
+  "rememberMe": true,
+  "verifyEmail": false,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "resetPasswordAllowed": true,
+  "editUsernameAllowed": false,
+  "bruteForceProtected": true,
+  "permanentLockout": false,
+  "maxFailureWaitSeconds": 900,
+  "minimumQuickLoginWaitSeconds": 60,
+  "waitIncrementSeconds": 60,
+  "quickLoginCheckMilliSeconds": 1000,
+  "maxDeltaTimeSeconds": 43200,
+  "failureFactor": 5,
+  "roles": {
+    "realm": [
+      {
+        "id": "role-admin",
+        "name": "ADMIN",
+        "description": "Clinic Administrator with full configuration, audit, and user rights",
+        "composite": false,
+        "clientRole": false
+      },
+      {
+        "id": "role-doctor",
+        "name": "DOCTOR",
+        "description": "Medical Doctor managing personal schedule, agenda, and visits",
+        "composite": false,
+        "clientRole": false
+      },
+      {
+        "id": "role-receptionist",
+        "name": "RECEPTIONIST",
+        "description": "Front desk staff managing patient walk-ins, waitlists, and appointments",
+        "composite": false,
+        "clientRole": false
+      },
+      {
+        "id": "role-patient",
+        "name": "PATIENT",
+        "description": "Registered patient or guardian booking and managing visits",
+        "composite": false,
+        "clientRole": false
+      }
+    ],
+    "client": {}
+  },
+  "groups": [],
+  "clients": [
+    {
+      "id": "client-backend",
+      "clientId": "clinic-backend",
+      "name": "Clinic Spring Boot Backend",
+      "description": "Bearer-only REST API resource server",
+      "enabled": true,
+      "bearerOnly": true,
+      "publicClient": false,
+      "protocol": "openid-connect"
+    },
+    {
+      "id": "client-frontend",
+      "clientId": "clinic-frontend",
+      "name": "Clinic Angular Web Client",
+      "description": "Single Page Application using Authorization Code Flow with PKCE",
+      "enabled": true,
+      "publicClient": true,
+      "bearerOnly": false,
+      "standardFlowEnabled": true,
+      "implicitFlowEnabled": false,
+      "directAccessGrantsEnabled": true,
+      "protocol": "openid-connect",
+      "rootUrl": "http://localhost:4200",
+      "baseUrl": "/",
+      "redirectUris": [
+        "http://localhost:4200/*",
+        "http://localhost:3000/*",
+        "https://*/*"
+      ],
+      "webOrigins": [
+        "*"
+      ],
+      "attributes": {
+        "pkce.code.challenge.method": "S256",
+        "post.logout.redirect.uris": "http://localhost:4200/*##http://localhost:3000/*"
+      }
+    }
+  ],
+  "users": [
+    {
+      "id": "00000000-0000-0000-0001-000000000001",
+      "username": "admin@clinic.de",
+      "email": "admin@clinic.de",
+      "firstName": "System",
+      "lastName": "Administrator",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "password123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": ["ADMIN"]
+    },
+    {
+      "id": "00000000-0000-0000-0002-000000000001",
+      "username": "doctor.schmidt@clinic.de",
+      "email": "doctor.schmidt@clinic.de",
+      "firstName": "Dr. Johannes",
+      "lastName": "Schmidt",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "password123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": ["DOCTOR"]
+    },
+    {
+      "id": "00000000-0000-0000-0003-000000000001",
+      "username": "receptionist@clinic.de",
+      "email": "receptionist@clinic.de",
+      "firstName": "Greta",
+      "lastName": "Weber",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "password123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": ["RECEPTIONIST"]
+    },
+    {
+      "id": "00000000-0000-0000-0004-000000000001",
+      "username": "patient.mueller@example.de",
+      "email": "patient.mueller@example.de",
+      "firstName": "Felix",
+      "lastName": "Müller",
+      "enabled": true,
+      "emailVerified": true,
+      "credentials": [
+        {
+          "type": "password",
+          "value": "password123",
+          "temporary": false
+        }
+      ],
+      "realmRoles": ["PATIENT"]
+    }
+  ]
+}

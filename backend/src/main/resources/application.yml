@@ -1,0 +1,81 @@
+spring:
+  application:
+    name: clinic-appointment-system
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE:dev}
+
+  # JPA & Hibernate configuration
+  # IMPORTANT: Production requirement: no ddl-auto=update; use validate
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: false
+        jdbc:
+          batch_size: 25
+          time_zone: UTC
+
+  # Flyway database migrations
+  flyway:
+    enabled: true
+    baseline-on-migrate: true
+    validate-on-migrate: true
+    locations: classpath:db/migration
+
+  # Security OAuth2 Resource Server
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8080/realms/clinic-realm}
+          jwk-set-uri: ${KEYCLOAK_JWK_SET_URI:http://localhost:8080/realms/clinic-realm/protocol/openid-connect/certs}
+
+  # Mail configuration (Mailpit local SMTP)
+  mail:
+    host: ${SPRING_MAIL_HOST:localhost}
+    port: ${SPRING_MAIL_PORT:1025}
+    username: ${SPRING_MAIL_USERNAME:}
+    password: ${SPRING_MAIL_PASSWORD:}
+    properties:
+      mail:
+        smtp:
+          auth: false
+          starttls:
+            enable: false
+
+# Management, Metrics and Healthchecks
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      show-details: always
+      probes:
+        enabled: true
+  metrics:
+    tags:
+      application: ${spring.application.name}
+
+# Clinic Domain Business Rules Configuration
+clinic:
+  timezone: ${CLINIC_TIMEZONE:Europe/Berlin}
+  min-lead-hours: 2
+  max-horizon-days: 90
+  cancellation-deadline-hours: 24
+  no-show-threshold: 3
+  reminder:
+    lead-hours-first: 48
+    lead-hours-second: 2
+  auto-confirm: true
+
+# OpenAPI documentation
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    enabled: true

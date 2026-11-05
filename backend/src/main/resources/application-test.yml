@@ -1,0 +1,27 @@
+spring:
+  datasource:
+    url: jdbc:tc:postgresql:16-alpine:///clinic_test_db
+    driver-class-name: org.testcontainers.jdbc.ContainerDatabaseDriver
+
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        format_sql: false
+
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: https://auth.mock.test/realms/clinic-realm
+          jwk-set-uri: https://auth.mock.test/realms/clinic-realm/protocol/openid-connect/certs
+
+clinic:
+  timezone: Europe/Berlin
+  min-lead-hours: 2
+  max-horizon-days: 90

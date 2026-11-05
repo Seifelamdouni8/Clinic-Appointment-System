@@ -1,0 +1,6 @@
+{
+  "name": "Clinic Appointment System - Spring Boot & Angular",
+  "description": "Production-grade medical clinic appointment management platform with Spring Boot 3, Angular, Keycloak, PostgreSQL, Flyway, and Docker.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
